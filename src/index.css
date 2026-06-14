@@ -1,0 +1,56 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-ink-900 text-slate-100 font-sans antialiased;
+    background-image:
+      radial-gradient(1200px 600px at 80% -10%, rgba(200, 255, 46, 0.08), transparent),
+      radial-gradient(900px 500px at -10% 110%, rgba(19, 255, 138, 0.06), transparent);
+    background-attachment: fixed;
+  }
+  /* Strip number-input spinners for the score steppers */
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type="number"] {
+    -moz-appearance: textfield;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-white/5 bg-ink-700/70 backdrop-blur-sm shadow-glow;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-semibold
+           transition-all active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none;
+  }
+  .btn-accent {
+    @apply btn bg-accent text-ink-900 hover:bg-accent-soft shadow-glow;
+  }
+  .btn-ghost {
+    @apply btn bg-white/5 text-slate-200 hover:bg-white/10;
+  }
+  .pill {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold;
+  }
+  .input {
+    @apply rounded-xl bg-ink-800 border border-white/10 px-3 py-2 text-slate-100
+           outline-none focus:border-accent/60 focus:ring-2 focus:ring-accent/20;
+  }
+  .label {
+    @apply text-xs font-semibold uppercase tracking-wide text-slate-400;
+  }
+}

@@ -1,0 +1,27 @@
+name: Sync results (cron)
+
+on:
+  schedule:
+    # Every 30 minutes. GitHub cron is UTC; runners can be delayed a few minutes.
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call sync-results Edge Function
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SYNC_SHARED_SECRET: ${{ secrets.SYNC_SHARED_SECRET }}
+        run: |
+          echo "Triggering sync-results…"
+          code=$(curl -s -o /tmp/out.json -w "%{http_code}" \
+            -X POST "$SUPABASE_URL/functions/v1/sync-results" \
+            -H "x-sync-secret: $SYNC_SHARED_SECRET")
+          echo "HTTP $code"
+          cat /tmp/out.json
+          echo
+          if [ "$code" != "200" ]; then
+            echo "Sync failed"; exit 1
+          fi
