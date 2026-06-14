@@ -1,4 +1,4 @@
-# ⚽ WC26 Predictor — FIFA World Cup 2026 Prediction Game
+# ⚽ Zumaka — FIFA World Cup 2026 Prediction Game (by Jasper)
 
 A private prediction game for ~10 friends, running for the 2026 World Cup
 (11 Jun – 19 Jul 2026). Predict scorelines + a goal scorer per match, plus four
@@ -81,6 +81,8 @@ In the Supabase dashboard → SQL Editor, paste & run each file, in this order:
 1. `supabase/migrations/0001_schema.sql`
 2. `supabase/migrations/0002_rls.sql`
 3. `supabase/migrations/0003_functions_views.sql`
+4. `supabase/migrations/0004_customization.sql` (admin-editable settings: welcome
+   message, theme, point values; rewrites `recompute_scores()` to read point values)
 
 (Or with the CLI: `supabase db push` after `supabase link`.)
 

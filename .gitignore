@@ -10,3 +10,6 @@ dist-ssr
 !.vscode/extensions.json
 supabase/.temp
 npm-debug.log*
+
+# Local Claude Code settings (may contain tokens) — never commit
+.claude/settings.local.json

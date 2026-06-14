@@ -20,7 +20,9 @@ export const TOURNAMENT_PICKS_LOCK_UTC = "2026-06-28T19:00:00Z";
 export const REMINDER_HOUR_IST = 20;
 export const REMINDER_MINUTE_IST = 30;
 
-// Scoring points (must match supabase/migrations/0003 + edge scoring).
+// Scoring points (must match supabase/migrations/0003+0004 + edge scoring).
+// These are DEFAULTS/fallbacks; the live values come from DB `settings.points`
+// via SettingsProvider and are admin-editable.
 export const POINTS = {
   EXACT_SCORE: 5,
   CORRECT_OUTCOME: 2,
@@ -30,6 +32,20 @@ export const POINTS = {
   GOLDEN_GLOVE: 10,
   DARK_HORSE: 10,
 } as const;
+
+import type { Points } from "../types";
+
+export const DEFAULT_POINTS: Points = {
+  exact: 5,
+  outcome: 2,
+  scorer: 1,
+  champion: 15,
+  golden_boot: 10,
+  golden_glove: 10,
+  dark_horse: 10,
+};
+
+export const DEFAULT_ACCENT = "#c8ff2e";
 
 // Supabase client config from Vite env. Guarded so the module can also be
 // imported outside Vite (e.g. Node tests) without throwing.

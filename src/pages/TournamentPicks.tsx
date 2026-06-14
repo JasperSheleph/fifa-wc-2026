@@ -1,29 +1,35 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSession } from "../store/session";
-import { fetchMyTournament, fetchTeams } from "../lib/api";
+import { useSettings } from "../store/settings";
+import { fetchMyTournament, fetchSquadsByTeam, fetchTeams } from "../lib/api";
 import { useCountdown } from "../hooks/useCountdown";
 import { formatCountdown } from "../lib/time";
-import { TOURNAMENT_PICKS_LOCK_UTC, POINTS } from "../lib/config";
-import type { Team, TournamentPrediction } from "../types";
+import { TeamSelect } from "../components/TeamSelect";
+import { ScorerPicker, type PickerTeam } from "../components/ScorerPicker";
+import type { SquadPlayer, Team, TournamentPrediction } from "../types";
 
 export function TournamentPicks() {
   const { session, supabase } = useSession();
+  const { settings } = useSettings();
   const [teams, setTeams] = useState<Team[]>([]);
+  const [squads, setSquads] = useState<Map<string, SquadPlayer[]>>(new Map());
   const [pred, setPred] = useState<TournamentPrediction | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
-  const lock = useCountdown(TOURNAMENT_PICKS_LOCK_UTC);
+  const lock = useCountdown(settings.tournament_picks_lock_utc);
   const locked = lock.done;
 
   useEffect(() => {
     (async () => {
-      const [t, p] = await Promise.all([
+      const [t, sq, p] = await Promise.all([
         fetchTeams(supabase),
+        fetchSquadsByTeam(supabase),
         fetchMyTournament(supabase, session!.uid),
       ]);
       setTeams(t);
+      setSquads(sq);
       setPred(
         p ?? {
           player_id: session!.uid,
@@ -36,6 +42,11 @@ export function TournamentPicks() {
       setLoading(false);
     })();
   }, [supabase, session]);
+
+  const pickerTeams = useMemo<PickerTeam[]>(
+    () => teams.map((t) => ({ name: t.name, fifaCode: t.fifa_code })),
+    [teams],
+  );
 
   async function save() {
     if (!pred) return;
@@ -51,8 +62,8 @@ export function TournamentPicks() {
   }
 
   if (loading || !pred) return <p className="py-10 text-center text-slate-500">Loading…</p>;
-
   const set = (patch: Partial<TournamentPrediction>) => setPred({ ...pred, ...patch });
+  const P = settings.points;
 
   return (
     <div className="space-y-4">
@@ -63,66 +74,54 @@ export function TournamentPicks() {
         </span>
       </div>
       <p className="text-sm text-slate-400">
-        Lock at the first Round-of-32 kickoff. Champion +{POINTS.CHAMPION}, Golden Boot +
-        {POINTS.GOLDEN_BOOT}, Golden Glove +{POINTS.GOLDEN_GLOVE}, Dark Horse +{POINTS.DARK_HORSE}.
+        Lock at the first Round-of-32 kickoff. Champion +{P.champion}, Golden Boot +{P.golden_boot},
+        Golden Glove +{P.golden_glove}, Dark Horse +{P.dark_horse}.
       </p>
 
-      <Field label={`🏆 Champion (+${POINTS.CHAMPION})`}>
-        <select
-          className="input w-full appearance-none"
-          disabled={locked}
-          value={pred.champion_team_id ?? ""}
-          onChange={(e) => set({ champion_team_id: e.target.value || null })}
-        >
-          <option value="">— Pick a team —</option>
-          {teams.map((t) => (
-            <option key={t.id} value={t.id}>{t.name}</option>
-          ))}
-        </select>
+      <Field label={`🏆 Champion (+${P.champion})`}>
+        <TeamSelect teams={teams} value={pred.champion_team_id} disabled={locked}
+          onChange={(id) => set({ champion_team_id: id })} />
       </Field>
 
-      <Field label={`👟 Golden Boot — top scorer (+${POINTS.GOLDEN_BOOT})`}>
-        <input
-          className="input w-full"
+      <Field label={`👟 Golden Boot — top scorer (+${P.golden_boot})`}>
+        <ScorerPicker
+          label=""
+          teams={pickerTeams}
+          squadsByTeam={squads}
+          selectedId={null}
+          selectedName={pred.golden_boot_player}
           disabled={locked}
-          placeholder="Player name"
-          value={pred.golden_boot_player ?? ""}
-          onChange={(e) => set({ golden_boot_player: e.target.value || null })}
+          onChange={({ name }) => set({ golden_boot_player: name })}
         />
       </Field>
 
-      <Field label={`🧤 Golden Glove — best keeper (+${POINTS.GOLDEN_GLOVE})`}>
-        <input
-          className="input w-full"
+      <Field label={`🧤 Golden Glove — best keeper (+${P.golden_glove})`}>
+        <ScorerPicker
+          label=""
+          teams={pickerTeams}
+          squadsByTeam={squads}
+          selectedId={null}
+          selectedName={pred.golden_glove_player}
           disabled={locked}
-          placeholder="Player name"
-          value={pred.golden_glove_player ?? ""}
-          onChange={(e) => set({ golden_glove_player: e.target.value || null })}
+          onChange={({ name }) => set({ golden_glove_player: name })}
         />
       </Field>
 
-      <Field label={`🐎 Dark Horse — non-top-20 team reaching QF+ (+${POINTS.DARK_HORSE})`}>
-        <select
-          className="input w-full appearance-none"
+      <Field label={`🐎 Dark Horse — non-top-20 team reaching QF+ (+${P.dark_horse})`}>
+        <TeamSelect
+          teams={teams}
+          value={pred.dark_horse_team_id}
           disabled={locked}
-          value={pred.dark_horse_team_id ?? ""}
-          onChange={(e) => set({ dark_horse_team_id: e.target.value || null })}
-        >
-          <option value="">— Pick a team —</option>
-          {teams.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name}
-              {t.in_top20 ? " (Top 20 — not eligible)" : ""}
-            </option>
-          ))}
-        </select>
+          note={(t) => (t.in_top20 ? "Top 20 — not eligible" : null)}
+          onChange={(id) => set({ dark_horse_team_id: id })}
+        />
       </Field>
 
       {!locked && (
         <div className="flex items-center justify-between">
           <span className="text-sm text-slate-400">{msg}</span>
           <button className="btn-accent" onClick={save} disabled={saving}>
-            {saving ? "Saving…" : "Save picks"}
+            {saving ? "Saving…" : "That's my pick, let's go!"}
           </button>
         </div>
       )}

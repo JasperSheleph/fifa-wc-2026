@@ -1,5 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { DEFAULT_ACCENT, DEFAULT_POINTS } from "./config";
 import type {
+  AppSettings,
   Fixture,
   LeaderboardRow,
   MatchPrediction,
@@ -8,6 +10,38 @@ import type {
   Team,
   TournamentPrediction,
 } from "../types";
+
+export async function fetchSettings(sb: SupabaseClient): Promise<AppSettings> {
+  const { data, error } = await sb.from("settings").select("*").eq("id", 1).maybeSingle();
+  if (error) throw error;
+  return {
+    lock_buffer_minutes: data?.lock_buffer_minutes ?? 0,
+    tournament_picks_lock_utc: data?.tournament_picks_lock_utc ?? "2026-06-28T19:00:00Z",
+    welcome_message: data?.welcome_message ?? null,
+    rules_notes: data?.rules_notes ?? null,
+    accent_color: data?.accent_color ?? DEFAULT_ACCENT,
+    theme_preset: data?.theme_preset ?? "lime",
+    show_3d: data?.show_3d ?? true,
+    points: { ...DEFAULT_POINTS, ...(data?.points ?? {}) },
+  };
+}
+
+export async function updateSettings(
+  sb: SupabaseClient,
+  patch: Partial<{
+    welcome_message: string;
+    rules_notes: string;
+    accent_color: string;
+    theme_preset: string;
+    show_3d: boolean;
+    points: AppSettings["points"];
+    lock_buffer_minutes: number;
+    tournament_picks_lock_utc: string;
+  }>,
+): Promise<void> {
+  const { error } = await sb.from("settings").update(patch).eq("id", 1);
+  if (error) throw error;
+}
 
 export async function fetchFixtures(sb: SupabaseClient): Promise<Fixture[]> {
   const { data, error } = await sb.from("fixtures").select("*").order("kickoff_utc");

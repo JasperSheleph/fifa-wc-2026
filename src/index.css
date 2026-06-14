@@ -5,6 +5,9 @@
 @layer base {
   :root {
     color-scheme: dark;
+    /* Accent as R G B channels so Tailwind's accent color + arbitrary alpha work.
+       Overridden live by SettingsProvider.applyAccent() from DB settings. */
+    --accent-rgb: 200 255 46;
   }
   html,
   body,
@@ -14,7 +17,7 @@
   body {
     @apply bg-ink-900 text-slate-100 font-sans antialiased;
     background-image:
-      radial-gradient(1200px 600px at 80% -10%, rgba(200, 255, 46, 0.08), transparent),
+      radial-gradient(1200px 600px at 80% -10%, rgb(var(--accent-rgb) / 0.08), transparent),
       radial-gradient(900px 500px at -10% 110%, rgba(19, 255, 138, 0.06), transparent);
     background-attachment: fixed;
   }

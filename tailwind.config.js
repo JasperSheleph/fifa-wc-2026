@@ -12,11 +12,11 @@ export default {
           600: "#1e2430",
           500: "#2a313f",
         },
-        // Vibrant electric-lime accent
+        // Vibrant accent — driven by the --accent-rgb CSS var (admin-editable).
         accent: {
-          DEFAULT: "#c8ff2e",
-          soft: "#a9e000",
-          dark: "#6f9400",
+          DEFAULT: "rgb(var(--accent-rgb) / <alpha-value>)",
+          soft: "rgb(var(--accent-rgb) / 0.85)",
+          dark: "rgb(var(--accent-rgb) / 0.5)",
         },
         pitch: "#13ff8a",
       },
@@ -25,7 +25,8 @@ export default {
         display: ['"Space Grotesk"', '"Inter"', "system-ui", "sans-serif"],
       },
       boxShadow: {
-        glow: "0 0 0 1px rgba(200,255,46,0.12), 0 8px 30px rgba(0,0,0,0.45)",
+        glow: "0 0 0 1px rgb(var(--accent-rgb) / 0.12), 0 8px 30px rgba(0,0,0,0.45)",
+        neon: "0 0 18px rgb(var(--accent-rgb) / 0.35), 0 0 0 1px rgb(var(--accent-rgb) / 0.25)",
       },
       keyframes: {
         "fade-in": { "0%": { opacity: 0, transform: "translateY(6px)" }, "100%": { opacity: 1, transform: "translateY(0)" } },

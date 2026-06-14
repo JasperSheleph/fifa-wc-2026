@@ -30,6 +30,12 @@ export function timeIST(iso: string): string {
   return `${h}:${m.toString().padStart(2, "0")} ${ampm}`;
 }
 
+// "Sat 14 Jun" — short day label in IST (for day selectors).
+export function dayLabelIST(iso: string): string {
+  const d = istDate(iso);
+  return `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+}
+
 // IST calendar day key like "2026-06-14" — used to group "today's" matches.
 export function istDayKey(iso: string): string {
   const d = istDate(iso);

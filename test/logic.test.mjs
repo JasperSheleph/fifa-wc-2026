@@ -46,19 +46,29 @@ test("IST display offset", () => {
 });
 
 // ─── 2. Scoring (mirror of computeMatchPoints / recompute_scores) ────────────
+// Point values now come from settings (admin-editable); defaults shown here.
 const POINTS = { EXACT: 5, OUTCOME: 2, SCORER: 1 };
 
-function matchPoints(pred, actual, scorers = []) {
+function matchPoints(pred, actual, scorers = [], pts = POINTS) {
   let result = 0;
   const exact = pred.h === actual.h && pred.a === actual.a;
   const sameOutcome = Math.sign(pred.h - pred.a) === Math.sign(actual.h - actual.a);
-  if (exact) result = POINTS.EXACT;
-  else if (sameOutcome) result = POINTS.OUTCOME;
+  if (exact) result = pts.EXACT;
+  else if (sameOutcome) result = pts.OUTCOME;
   let scorer = 0;
   if (pred.scorer && scorers.map((s) => s.toLowerCase()).includes(pred.scorer.toLowerCase())) {
-    scorer = POINTS.SCORER;
+    scorer = pts.SCORER;
   }
   return result + scorer;
+}
+
+// "right" = at least one of outcome/score correct (drives accuracy %)
+function isRight(pred, actual) {
+  return matchPoints(pred, actual) >= POINTS.OUTCOME && (
+    pred.h === actual.h && pred.a === actual.a
+      ? true
+      : Math.sign(pred.h - pred.a) === Math.sign(actual.h - actual.a)
+  );
 }
 
 test("exact scoreline = 5 (and does not stack with outcome)", () => {
@@ -78,6 +88,17 @@ test("wrong outcome = 0", () => {
 });
 test("scorer adds +1 on top of result", () => {
   assert.equal(matchPoints({ h: 2, a: 1, scorer: "Messi" }, { h: 2, a: 1 }, ["Messi"]), 6);
+});
+test("admin-overridden point values are respected", () => {
+  const custom = { EXACT: 7, OUTCOME: 3, SCORER: 2 };
+  assert.equal(matchPoints({ h: 1, a: 0 }, { h: 1, a: 0 }, [], custom), 7);
+  assert.equal(matchPoints({ h: 3, a: 0 }, { h: 1, a: 0 }, [], custom), 3);
+  assert.equal(matchPoints({ h: 1, a: 0, scorer: "Kane" }, { h: 1, a: 0 }, ["Kane"], custom), 9);
+});
+test("accuracy: exact and correct-outcome both count as 'right', misses don't", () => {
+  assert.equal(isRight({ h: 2, a: 1 }, { h: 2, a: 1 }), true); // exact
+  assert.equal(isRight({ h: 3, a: 1 }, { h: 2, a: 0 }), true); // outcome
+  assert.equal(isRight({ h: 0, a: 1 }, { h: 2, a: 0 }), false); // wrong
 });
 test("scorer match is case-insensitive and works even on a missed result", () => {
   assert.equal(matchPoints({ h: 0, a: 0, scorer: "mbappé" }, { h: 1, a: 0 }, ["Mbappé"]), 1);

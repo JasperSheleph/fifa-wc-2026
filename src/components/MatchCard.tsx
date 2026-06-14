@@ -1,11 +1,15 @@
 import { useState } from "react";
+import { motion } from "framer-motion";
 import { useSession } from "../store/session";
+import { useSettings } from "../store/settings";
 import { isKickoffLocked, formatIST } from "../lib/time";
 import { stageShort } from "../lib/labels";
 import { computeMatchPoints } from "../lib/scoring";
 import { CountdownBadge } from "./CountdownBadge";
 import { ScoreInput } from "./ScoreInput";
-import { ScorerSelect } from "./ScorerSelect";
+import { ScorerPicker } from "./ScorerPicker";
+import { Flag } from "./Flag";
+import { tapScale } from "./Motion";
 import type { Fixture, MatchPrediction, MatchResult, SquadPlayer } from "../types";
 
 export interface OtherPick {
@@ -19,19 +23,20 @@ interface Props {
   fixture: Fixture;
   myPred?: MatchPrediction;
   result?: MatchResult;
-  homeSquad: SquadPlayer[];
-  awaySquad: SquadPlayer[];
+  squads: Map<string, SquadPlayer[]>;
   others?: OtherPick[];
   onSaved: () => void;
 }
 
-export function MatchCard({ fixture, myPred, result, homeSquad, awaySquad, others, onSaved }: Props) {
+export function MatchCard({ fixture, myPred, result, squads, others, onSaved }: Props) {
   const { session, supabase } = useSession();
-  const locked = fixture.excluded || isKickoffLocked(fixture.kickoff_utc);
+  const { settings } = useSettings();
+  const locked = fixture.excluded || isKickoffLocked(fixture.kickoff_utc, settings.lock_buffer_minutes);
   const finished = fixture.status === "finished";
 
-  const [home, setHome] = useState<number | "">(myPred?.pred_home ?? "");
-  const [away, setAway] = useState<number | "">(myPred?.pred_away ?? "");
+  // Default displayed score is 0–0, but a pick only counts once saved (myPred exists).
+  const [home, setHome] = useState<number>(myPred?.pred_home ?? 0);
+  const [away, setAway] = useState<number>(myPred?.pred_away ?? 0);
   const [scorerId, setScorerId] = useState<string | null>(myPred?.pred_scorer_id ?? null);
   const [scorerName, setScorerName] = useState<string | null>(myPred?.pred_scorer_name ?? null);
   const [saving, setSaving] = useState(false);
@@ -42,14 +47,11 @@ export function MatchCard({ fixture, myPred, result, homeSquad, awaySquad, other
         { pred_home: myPred.pred_home, pred_away: myPred.pred_away, pred_scorer_name: myPred.pred_scorer_name },
         fixture,
         result,
+        settings.points,
       )
     : null;
 
   async function save() {
-    if (home === "" || away === "") {
-      setMsg("Enter a score for both teams.");
-      return;
-    }
     setSaving(true);
     setMsg(null);
     const { error } = await supabase.from("match_predictions").upsert(
@@ -68,7 +70,7 @@ export function MatchCard({ fixture, myPred, result, homeSquad, awaySquad, other
     if (error) {
       setMsg(error.message.includes("policy") ? "Match is locked." : error.message);
     } else {
-      setMsg("Saved ✓");
+      setMsg("Locked in ✓");
       onSaved();
       setTimeout(() => setMsg(null), 1500);
     }
@@ -81,8 +83,10 @@ export function MatchCard({ fixture, myPred, result, homeSquad, awaySquad, other
           <span>{stageShort(fixture.stage, fixture.group)}</span>
           <span className="pill bg-white/5 text-slate-400">Excluded</span>
         </div>
-        <div className="mt-2 text-center font-display font-semibold">
-          {fixture.team_home} vs {fixture.team_away}
+        <div className="mt-2 flex items-center justify-center gap-2 font-display font-semibold">
+          <Flag team={fixture.team_home} /> {fixture.team_home}
+          <span className="text-slate-500">vs</span>
+          {fixture.team_away} <Flag team={fixture.team_away} />
         </div>
         <p className="mt-1 text-center text-xs text-slate-500">
           Kicked off before the game went live — no entry, no points.
@@ -92,16 +96,24 @@ export function MatchCard({ fixture, myPred, result, homeSquad, awaySquad, other
   }
 
   return (
-    <div className="card animate-fade-in p-4">
+    <motion.div
+      className="card p-4"
+      initial={{ opacity: 0, scale: 0.97 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{ duration: 0.25 }}
+    >
       {/* header */}
       <div className="flex items-center justify-between">
         <span className="pill bg-white/5 text-slate-300">{stageShort(fixture.stage, fixture.group)}</span>
-        <CountdownBadge target={fixture.kickoff_utc} />
+        <CountdownBadge target={fixture.kickoff_utc} bufferMin={settings.lock_buffer_minutes} />
       </div>
 
       {/* teams + score */}
       <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-        <div className="text-right font-display text-base font-semibold">{fixture.team_home}</div>
+        <div className="flex items-center justify-end gap-2 text-right font-display text-base font-semibold">
+          {fixture.team_home}
+          <Flag team={fixture.team_home} className="h-5 w-7" />
+        </div>
         <div className="flex items-center gap-3">
           {finished ? (
             <span className="text-2xl font-display font-bold tabular-nums text-accent">
@@ -111,7 +123,10 @@ export function MatchCard({ fixture, myPred, result, homeSquad, awaySquad, other
             <span className="text-sm text-slate-500">vs</span>
           )}
         </div>
-        <div className="text-left font-display text-base font-semibold">{fixture.team_away}</div>
+        <div className="flex items-center gap-2 text-left font-display text-base font-semibold">
+          <Flag team={fixture.team_away} className="h-5 w-7" />
+          {fixture.team_away}
+        </div>
       </div>
 
       <div className="mt-1 text-center text-xs text-slate-400">{formatIST(fixture.kickoff_utc)}</div>
@@ -119,29 +134,33 @@ export function MatchCard({ fixture, myPred, result, homeSquad, awaySquad, other
       {/* prediction inputs */}
       {!locked && (
         <>
-          <div className="mt-4 flex items-start justify-center gap-6">
+          {!myPred && (
+            <div className="mt-3 text-center">
+              <span className="pill bg-amber-500/15 text-amber-300">⚠ Not submitted yet</span>
+            </div>
+          )}
+          <div className="mt-3 flex items-start justify-center gap-6">
             <ScoreInput label={fixture.team_home} value={home} onChange={setHome} />
             <ScoreInput label={fixture.team_away} value={away} onChange={setAway} />
           </div>
           <div className="mt-3">
-            <ScorerSelect
-              homeTeam={fixture.team_home}
-              awayTeam={fixture.team_away}
-              homeSquad={homeSquad}
-              awaySquad={awaySquad}
-              scorerId={scorerId}
-              scorerName={scorerName}
+            <ScorerPicker
+              label="Goal scorer (optional)"
+              teams={[{ name: fixture.team_home }, { name: fixture.team_away }]}
+              squadsByTeam={squads}
+              selectedId={scorerId}
+              selectedName={scorerName}
               onChange={({ id, name }) => {
                 setScorerId(id);
                 setScorerName(name);
               }}
             />
           </div>
-          <div className="mt-3 flex items-center justify-between">
+          <div className="mt-3 flex items-center justify-between gap-2">
             <span className="text-xs text-slate-400">{msg}</span>
-            <button className="btn-accent" onClick={save} disabled={saving}>
-              {saving ? "Saving…" : myPred ? "Update pick" : "Save pick"}
-            </button>
+            <motion.button {...tapScale} className="btn-accent" onClick={save} disabled={saving}>
+              {saving ? "Saving…" : "That's my pick, let's go!"}
+            </motion.button>
           </div>
         </>
       )}
@@ -160,9 +179,9 @@ export function MatchCard({ fixture, myPred, result, homeSquad, awaySquad, other
             <div className="mt-2 flex flex-wrap gap-2 text-xs">
               <span className={`pill ${points.result ? "bg-accent/15 text-accent" : "bg-white/5 text-slate-400"}`}>
                 {points.resultLabel === "exact"
-                  ? "Exact +5"
+                  ? `Exact +${settings.points.exact}`
                   : points.resultLabel === "outcome"
-                    ? "Outcome +2"
+                    ? `Outcome +${settings.points.outcome}`
                     : "Result +0"}
               </span>
               <span className={`pill ${points.scorer ? "bg-pitch/15 text-pitch" : "bg-white/5 text-slate-400"}`}>
@@ -203,6 +222,6 @@ export function MatchCard({ fixture, myPred, result, homeSquad, awaySquad, other
           ⚽ {result.scorers.map((s) => s.player_name).join(", ")}
         </p>
       )}
-    </div>
+    </motion.div>
   );
 }

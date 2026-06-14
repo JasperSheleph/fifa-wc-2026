@@ -92,3 +92,24 @@ export interface Session {
   is_admin: boolean;
   token: string;
 }
+
+export interface Points {
+  exact: number;
+  outcome: number;
+  scorer: number;
+  champion: number;
+  golden_boot: number;
+  golden_glove: number;
+  dark_horse: number;
+}
+
+export interface AppSettings {
+  lock_buffer_minutes: number;
+  tournament_picks_lock_utc: string;
+  welcome_message: string | null;
+  rules_notes: string | null;
+  accent_color: string;
+  theme_preset: string;
+  show_3d: boolean;
+  points: Points;
+}

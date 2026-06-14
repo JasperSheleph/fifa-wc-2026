@@ -1,18 +1,20 @@
-import { POINTS } from "./config";
-import type { Fixture, MatchPrediction, MatchResult } from "../types";
+import { DEFAULT_POINTS } from "./config";
+import type { Fixture, MatchPrediction, MatchResult, Points } from "../types";
 
 export interface MatchPointDetail {
-  result: 0 | 2 | 5;
+  result: number;
   resultLabel: "exact" | "outcome" | "miss";
-  scorer: 0 | 1;
+  scorer: number;
   total: number;
 }
 
 // Client-side mirror of the SQL scoring (for display only; DB is authoritative).
+// Point values come from settings (admin-editable); defaults used as fallback.
 export function computeMatchPoints(
   pred: Pick<MatchPrediction, "pred_home" | "pred_away" | "pred_scorer_name">,
   fixture: Pick<Fixture, "score_home" | "score_away" | "status">,
   result?: MatchResult,
+  points: Points = DEFAULT_POINTS,
 ): MatchPointDetail | null {
   if (
     fixture.status !== "finished" ||
@@ -26,21 +28,26 @@ export function computeMatchPoints(
     Math.sign(pred.pred_home - pred.pred_away) ===
     Math.sign(fixture.score_home - fixture.score_away);
 
-  let result_pts: 0 | 2 | 5 = 0;
+  let result_pts = 0;
   let resultLabel: MatchPointDetail["resultLabel"] = "miss";
   if (exact) {
-    result_pts = POINTS.EXACT_SCORE as 5;
+    result_pts = points.exact;
     resultLabel = "exact";
   } else if (sameOutcome) {
-    result_pts = POINTS.CORRECT_OUTCOME as 2;
+    result_pts = points.outcome;
     resultLabel = "outcome";
   }
 
-  let scorer: 0 | 1 = 0;
+  let scorer = 0;
   const name = pred.pred_scorer_name?.trim().toLowerCase();
   if (name && result?.scorers?.some((s) => s.player_name.trim().toLowerCase() === name)) {
-    scorer = POINTS.SCORER as 1;
+    scorer = points.scorer;
   }
 
   return { result: result_pts, resultLabel, scorer, total: result_pts + scorer };
+}
+
+// "Right" prediction = at least one of (outcome, exact) correct. Used for accuracy %.
+export function isPredictionRight(detail: MatchPointDetail | null): boolean {
+  return !!detail && detail.result > 0;
 }

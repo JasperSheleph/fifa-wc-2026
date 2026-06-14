@@ -26,11 +26,10 @@ export function Login() {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center px-6">
-      <div className="mb-8 text-center">
-        <div className="font-display text-4xl font-bold tracking-tight">
-          <span className="text-accent">WC26</span> Predictor
-        </div>
-        <p className="mt-2 text-sm text-slate-400">FIFA World Cup 2026 · friends prediction league</p>
+      <div className="mb-8 flex flex-col items-center text-center">
+        <img src="./favicon.svg" alt="" className="mb-3 h-16 w-16 rounded-2xl shadow-neon" />
+        <div className="font-display text-5xl font-bold tracking-tight text-accent">Zumaka</div>
+        <p className="mt-2 text-sm text-slate-400">FIFA World Cup 2026 Predictor · by Jasper</p>
       </div>
 
       <form onSubmit={submit} className="card w-full max-w-sm space-y-4 p-6">

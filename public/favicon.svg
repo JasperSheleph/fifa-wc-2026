@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="35%" r="75%">
+      <stop offset="0%" stop-color="#161b25"/>
+      <stop offset="100%" stop-color="#0a0c10"/>
+    </radialGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#bg)"/>
+  <!-- football -->
+  <circle cx="32" cy="32" r="20" fill="#0f1219" stroke="#c8ff2e" stroke-width="2.5"/>
+  <path d="M32 20l7 5-2.7 8.3h-8.6L25 25z" fill="#c8ff2e"/>
+  <!-- Z mark -->
+  <path d="M24 23h16l-12 14h12" fill="none" stroke="#0a0c10" stroke-width="3.2"
+        stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M24 23h16l-12 14h12" fill="none" stroke="#13ff8a" stroke-width="1.6"
+        stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

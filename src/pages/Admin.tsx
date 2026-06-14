@@ -1,17 +1,20 @@
 import { useEffect, useState } from "react";
 import bcrypt from "bcryptjs";
 import { useSession } from "../store/session";
-import { fetchFixtures, fetchTeams } from "../lib/api";
+import { useSettings } from "../store/settings";
+import { fetchFixtures, fetchTeams, updateSettings } from "../lib/api";
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "../lib/config";
+import { applyAccent } from "../store/settings";
 import { formatIST } from "../lib/time";
 import { stageShort } from "../lib/labels";
-import type { Fixture, Team } from "../types";
+import type { Fixture, Points, Team } from "../types";
 
-type Tab = "top20" | "results" | "fixtures" | "players" | "sync";
+type Tab = "sync" | "customize" | "top20" | "results" | "fixtures" | "players";
 
 export function Admin() {
-  const [tab, setTab] = useState<Tab>("sync");
+  const [tab, setTab] = useState<Tab>("customize");
   const tabs: Array<[Tab, string]> = [
+    ["customize", "Customize"],
     ["sync", "Sync"],
     ["top20", "Top-20"],
     ["results", "Final results"],
@@ -32,11 +35,136 @@ export function Admin() {
           </button>
         ))}
       </div>
+      {tab === "customize" && <CustomizePanel />}
       {tab === "sync" && <SyncPanel />}
       {tab === "top20" && <Top20Panel />}
       {tab === "results" && <ResultsPanel />}
       {tab === "fixtures" && <FixturePanel />}
       {tab === "players" && <PlayersPanel />}
+    </div>
+  );
+}
+
+const ACCENT_PRESETS: Array<[string, string]> = [
+  ["lime", "#c8ff2e"],
+  ["cyan", "#22e3ff"],
+  ["magenta", "#ff3df0"],
+  ["orange", "#ff8a1e"],
+  ["violet", "#9b6bff"],
+];
+
+const POINT_FIELDS: Array<[keyof Points, string]> = [
+  ["exact", "Exact scoreline"],
+  ["outcome", "Correct outcome"],
+  ["scorer", "Goal scorer"],
+  ["champion", "Champion"],
+  ["golden_boot", "Golden Boot"],
+  ["golden_glove", "Golden Glove"],
+  ["dark_horse", "Dark Horse"],
+];
+
+// ─── Customize: welcome message, points, theme, rules notes, locks, 3D ───────
+function CustomizePanel() {
+  const { supabase } = useSession();
+  const { settings, refresh } = useSettings();
+  const [welcome, setWelcome] = useState(settings.welcome_message ?? "");
+  const [rules, setRules] = useState(settings.rules_notes ?? "");
+  const [accent, setAccent] = useState(settings.accent_color);
+  const [show3d, setShow3d] = useState(settings.show_3d);
+  const [points, setPoints] = useState<Points>(settings.points);
+  const [buffer, setBuffer] = useState(String(settings.lock_buffer_minutes));
+  const [tourLock, setTourLock] = useState(settings.tournament_picks_lock_utc.slice(0, 16));
+  const [msg, setMsg] = useState<string | null>(null);
+
+  // live-preview the accent as the admin picks it
+  useEffect(() => {
+    applyAccent(accent);
+  }, [accent]);
+
+  async function saveAll(rescore = false) {
+    setMsg("Saving…");
+    try {
+      await updateSettings(supabase, {
+        welcome_message: welcome,
+        rules_notes: rules,
+        accent_color: accent,
+        show_3d: show3d,
+        points,
+        lock_buffer_minutes: Number(buffer) || 0,
+        tournament_picks_lock_utc: new Date(tourLock).toISOString(),
+      });
+      if (rescore) await supabase.rpc("recompute_scores");
+      await refresh();
+      setMsg(rescore ? "Saved & scores recomputed ✓" : "Saved ✓");
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "Save failed");
+    }
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="card space-y-2 p-4">
+        <label className="label">Welcome message (shown on Home)</label>
+        <textarea className="input min-h-[140px] w-full" value={welcome} onChange={(e) => setWelcome(e.target.value)} />
+      </div>
+
+      <div className="card space-y-3 p-4">
+        <label className="label">Point values</label>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {POINT_FIELDS.map(([k, lbl]) => (
+            <div key={k}>
+              <div className="text-[11px] text-slate-400">{lbl}</div>
+              <input
+                type="number"
+                className="input w-full"
+                value={points[k]}
+                onChange={(e) => setPoints({ ...points, [k]: Number(e.target.value) || 0 })}
+              />
+            </div>
+          ))}
+        </div>
+        <p className="text-[11px] text-slate-500">Changing points re-scores everyone.</p>
+      </div>
+
+      <div className="card space-y-2 p-4">
+        <label className="label">Accent color</label>
+        <div className="flex flex-wrap items-center gap-2">
+          {ACCENT_PRESETS.map(([name, hex]) => (
+            <button
+              key={name}
+              onClick={() => setAccent(hex)}
+              className={`h-8 w-8 rounded-full border-2 ${accent === hex ? "border-white" : "border-transparent"}`}
+              style={{ background: hex }}
+              title={name}
+            />
+          ))}
+          <input type="color" value={accent} onChange={(e) => setAccent(e.target.value)} className="h-8 w-12 rounded bg-transparent" />
+        </div>
+        <label className="mt-2 flex items-center gap-2 text-sm text-slate-300">
+          <input type="checkbox" checked={show3d} onChange={(e) => setShow3d(e.target.checked)} />
+          Show 3D football background
+        </label>
+      </div>
+
+      <div className="card space-y-2 p-4">
+        <label className="label">Rules notes (shown on Rules page)</label>
+        <textarea className="input min-h-[80px] w-full" value={rules} onChange={(e) => setRules(e.target.value)} />
+      </div>
+
+      <div className="card space-y-2 p-4">
+        <label className="label">Lock buffer (minutes before kickoff)</label>
+        <input type="number" className="input w-full" value={buffer} onChange={(e) => setBuffer(e.target.value)} />
+        <label className="label mt-2">Tournament picks lock (your local time)</label>
+        <input type="datetime-local" className="input w-full" value={tourLock} onChange={(e) => setTourLock(e.target.value)} />
+      </div>
+
+      <div className="flex items-center justify-between gap-2">
+        <Status msg={msg} />
+        <div className="flex gap-2">
+          <button className="btn-ghost" onClick={() => saveAll(false)}>Save</button>
+          <button className="btn-accent" onClick={() => saveAll(true)}>Save &amp; re-score</button>
+        </div>
+      </div>
     </div>
   );
 }
