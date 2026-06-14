@@ -9,7 +9,8 @@
       "Bash(npm install *)",
       "mcp__Claude_Preview__preview_start",
       "Bash(echo \"\\(exit $?\\)\")",
-      "Bash(npm run *)"
+      "Bash(npm run *)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" https://github.com/JasperSheleph/fifa-wc-2026)"
     ]
   }
 }
