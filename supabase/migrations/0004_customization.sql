@@ -20,12 +20,12 @@ alter table public.settings add column if not exists points          jsonb not n
 -- Default welcome message from Jasper (admin-editable later).
 update public.settings
 set welcome_message = coalesce(welcome_message,
-  'Hey legends! 👋⚽' || chr(10) || chr(10) ||
-  'Welcome to Zumaka — our own little World Cup arena. I built this so we could turn every ' ||
-  'match into a bit of friendly chaos: call the scorelines, back your dark horse, talk big, ' ||
-  'and let the leaderboard settle it.' || chr(10) || chr(10) ||
-  'Thanks for being part of this. Lock in your picks, enjoy the ride, and may the boldest ' ||
-  'predictor win. Let''s enjoy! 🏆' || chr(10) || chr(10) ||
+  'Hi Guyssssssss!!! 🔥⚽' || chr(10) || chr(10) ||
+  'I built Zumaka so we can all play the FIFA 2026 Prediction Game together — right in the ' ||
+  'browser, like an app. Each of you has your own username and PIN to log in and make your picks.' || chr(10) || chr(10) ||
+  'Predict every match, back your dark horse, and let the leaderboard decide who really knows ' ||
+  'football. Lock in before kickoff — no edits after the whistle!' || chr(10) || chr(10) ||
+  'Let''s have funnnnnn!!!! 🏆🔥🔥🔥' || chr(10) || chr(10) ||
   '— Jasper')
 where id = 1;
 

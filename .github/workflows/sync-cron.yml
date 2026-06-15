@@ -14,10 +14,13 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SYNC_SHARED_SECRET: ${{ secrets.SYNC_SHARED_SECRET }}
+          SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
         run: |
           echo "Triggering sync-results…"
           code=$(curl -s -o /tmp/out.json -w "%{http_code}" \
             -X POST "$SUPABASE_URL/functions/v1/sync-results" \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
             -H "x-sync-secret: $SYNC_SHARED_SECRET")
           echo "HTTP $code"
           cat /tmp/out.json
