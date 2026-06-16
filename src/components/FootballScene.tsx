@@ -5,12 +5,12 @@ import { EffectComposer, Bloom, Vignette } from "@react-three/postprocessing";
 import type { Group, Mesh } from "three";
 
 // Neon palette. The lead colour follows the live --accent CSS variable; the
-// companions are fixed neons that read well together under bloom.
+// companions are analogous greens/teals that harmonise with it under bloom
+// (no clashing pink/blue).
 const NEON = {
-  cyan: "#22e3ff",
-  magenta: "#ff3df0",
-  green: "#13ff8a",
-  violet: "#7c5cff",
+  spring: "#13ff8a", // spring green
+  aqua: "#00ffd0", // teal-green
+  mint: "#7dff5c", // yellow-green
 };
 
 function getAccentHex(): string {
@@ -101,23 +101,31 @@ function Ball() {
   return (
     <Float speed={1.2} rotationIntensity={0.4} floatIntensity={0.6}>
       <group ref={group}>
-        {/* faceted metallic core */}
-        <Icosahedron args={[2, 1]}>
-          <meshStandardMaterial
-            color="#0b0e16"
-            metalness={0.9}
-            roughness={0.25}
+        {/* translucent glass core — faint tinted shell, not a solid block */}
+        <Icosahedron args={[1.98, 2]}>
+          <meshPhysicalMaterial
+            color={accent}
+            transmission={1}
+            thickness={1.2}
+            roughness={0.15}
+            metalness={0}
+            transparent
+            opacity={0.18}
             emissive={accent}
-            emissiveIntensity={0.18}
+            emissiveIntensity={0.12}
           />
         </Icosahedron>
-        {/* bright glowing wireframe shell (picks up bloom) */}
-        <Icosahedron ref={wire} args={[2.06, 1]}>
-          <meshBasicMaterial color={accent} wireframe transparent opacity={0.9} toneMapped={false} />
+        {/* bright glowing wireframe outline (picks up bloom) */}
+        <Icosahedron ref={wire} args={[2.04, 1]}>
+          <meshBasicMaterial color={accent} wireframe transparent opacity={0.85} toneMapped={false} />
+        </Icosahedron>
+        {/* finer counter-rotating inner lattice in an analogous green */}
+        <Icosahedron args={[1.7, 2]}>
+          <meshBasicMaterial color={NEON.spring} wireframe transparent opacity={0.35} toneMapped={false} />
         </Icosahedron>
         {/* faint outer halo shell */}
-        <Icosahedron args={[2.3, 2]}>
-          <meshBasicMaterial color={accent} wireframe transparent opacity={0.12} toneMapped={false} />
+        <Icosahedron args={[2.32, 2]}>
+          <meshBasicMaterial color={accent} wireframe transparent opacity={0.1} toneMapped={false} />
         </Icosahedron>
       </group>
     </Float>
@@ -135,14 +143,14 @@ export default function FootballScene() {
       <Canvas camera={{ position: [0, 0, 7], fov: 45 }} dpr={[1, 1.5]}>
         <ambientLight intensity={0.4} />
         <pointLight position={[6, 6, 6]} intensity={1.4} color={accent} />
-        <pointLight position={[-6, -4, 2]} intensity={0.9} color={NEON.cyan} />
-        <pointLight position={[0, -6, -4]} intensity={0.7} color={NEON.magenta} />
+        <pointLight position={[-6, -4, 2]} intensity={0.9} color={NEON.aqua} />
+        <pointLight position={[0, -6, -4]} intensity={0.7} color={NEON.spring} />
 
         <Suspense fallback={null}>
           <Ball />
           <OrbitRing radius={3.0} tilt={[1.4, 0.2, 0]} color={accent} speed={0.3} />
-          <OrbitRing radius={3.6} tilt={[0.4, 1.2, 0.3]} color={NEON.cyan} speed={-0.22} />
-          <OrbitRing radius={4.2} tilt={[1.1, -0.6, 0.8]} color={NEON.magenta} speed={0.16} />
+          <OrbitRing radius={3.6} tilt={[0.4, 1.2, 0.3]} color={NEON.spring} speed={-0.22} />
+          <OrbitRing radius={4.2} tilt={[1.1, -0.6, 0.8]} color={NEON.aqua} speed={0.16} />
           <OrbitingOrbs color={accent} />
 
           {/* depth: distant starfield */}
@@ -150,9 +158,9 @@ export default function FootballScene() {
 
           {/* layered neon sparkles for the "lots of small glowing things" look */}
           <Sparkles count={120} scale={14} size={2.4} speed={0.3} opacity={0.8} color={accent} />
-          <Sparkles count={80} scale={11} size={3.5} speed={0.2} opacity={0.7} color={NEON.cyan} />
-          <Sparkles count={60} scale={16} size={2} speed={0.4} opacity={0.6} color={NEON.magenta} />
-          <Sparkles count={50} scale={9} size={4} speed={0.15} opacity={0.5} color={NEON.green} />
+          <Sparkles count={80} scale={11} size={3.5} speed={0.2} opacity={0.7} color={NEON.spring} />
+          <Sparkles count={60} scale={16} size={2} speed={0.4} opacity={0.6} color={NEON.aqua} />
+          <Sparkles count={50} scale={9} size={4} speed={0.15} opacity={0.5} color={NEON.mint} />
 
           <EffectComposer>
             <Bloom
