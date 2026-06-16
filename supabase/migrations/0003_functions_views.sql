@@ -131,15 +131,15 @@ $$;
 -- It only ever reflects current truth, so this is safe and idempotent.
 grant execute on function public.recompute_scores() to authenticated;
 
--- ─── Leaderboard view: scores joined to player names, ranked ─────────────────
+-- ─── Leaderboard view: all players ranked, defaulting to 0 if no scores yet ──
 create or replace view public.leaderboard as
   select
-    s.player_id,
+    p.id as player_id,
     p.name,
-    s.total_points,
-    s.breakdown,
-    rank() over (order by s.total_points desc) as rank
-  from public.scores s
-  join public.players p on p.id = s.player_id;
+    coalesce(s.total_points, 0) as total_points,
+    coalesce(s.breakdown, '{}'::jsonb) as breakdown,
+    rank() over (order by coalesce(s.total_points, 0) desc) as rank
+  from public.players p
+  left join public.scores s on s.player_id = p.id;
 
 grant select on public.leaderboard to authenticated;
